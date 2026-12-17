@@ -56,3 +56,9 @@ android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 *.jks
 *.keystore
 key.properties
+
+# Release signing - never commit keys or passwords
+key.properties
+**/key.properties
+*.jks
+*.keystore

@@ -14,10 +14,10 @@
 ///     "Banner" and one "Interstitial" ad unit.
 ///  2. Paste the ad unit ids into [androidBannerAdUnitId] and
 ///     [androidInterstitialAdUnitId] below.
-///  3. Paste the AdMob APP id (the one with a "~") into
-///     android/app/build.gradle.kts -> manifestPlaceholders["admobAppId"].
-///     It is also copied in [admobAppIdForReference] below just so all ids
-///     live in one place; Android reads the gradle value.
+///  3. Paste the AdMob APP id (the one with a "~") into [admobAppId] below.
+///     android/app/build.gradle.kts reads it from this file at build time and
+///     writes it into AndroidManifest.xml (manifestPlaceholders["admobAppId"]),
+///     so this file is the ONLY place to change ids.
 ///  4. In Google Play Console create a one-time (non-consumable) in-app
 ///     product whose id is exactly [removeAdsProductId].
 library;
@@ -31,10 +31,11 @@ class AppConfig {
 
   // ---------------------------------------------------------------- AdMob --
 
-  /// Reference copy only. Android reads the value from
-  /// android/app/build.gradle.kts (manifestPlaceholders["admobAppId"]).
+  /// AdMob APP id (contains "~"). Read by android/app/build.gradle.kts and
+  /// injected into AndroidManifest.xml. Keep it a single-quoted string literal
+  /// on the line after `admobAppId =` so the Gradle build can parse it.
   /// TEST app id: ca-app-pub-3940256099942544~3347511713
-  static const String admobAppIdForReference =
+  static const String admobAppId =
       'ca-app-pub-3940256099942544~3347511713';
 
   /// Banner shown on the menu screens.

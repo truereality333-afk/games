@@ -1,12 +1,41 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// ---------------------------------------------------------------------------
+// Release signing. Credentials live in a key.properties file that is NEVER
+// committed. Lookup order:
+//   1. the path in env var YARD_DASH_KEY_PROPERTIES
+//   2. android/key.properties (git-ignored)
+// key.properties keys: storePassword, keyPassword, keyAlias, storeFile.
+// Without it, release builds fall back to debug signing (not uploadable).
+// ---------------------------------------------------------------------------
+val keystoreProperties = Properties()
+val keystorePropertiesFile: File = System.getenv("YARD_DASH_KEY_PROPERTIES")
+    ?.let { file(it) }
+    ?: rootProject.file("key.properties")
+val hasReleaseKey = keystorePropertiesFile.exists()
+if (hasReleaseKey) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+
+// ---------------------------------------------------------------------------
+// AdMob App ID: single source of truth is lib/config.dart (AppConfig.admobAppId).
+// ---------------------------------------------------------------------------
+val admobAppId: String = run {
+    val configText = rootProject.file("../lib/config.dart").readText()
+    Regex("""admobAppId\s*=\s*'([^']+)'""").find(configText)?.groupValues?.get(1)
+        ?: throw GradleException("Could not read AppConfig.admobAppId from lib/config.dart")
+}
+
 android {
     namespace = "com.truerealitygames.yarddash"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -16,26 +45,37 @@ android {
 
     defaultConfig {
         applicationId = "com.truerealitygames.yarddash"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         // google_mobile_ads needs API 23+.
         minSdk = maxOf(flutter.minSdkVersion, 23)
-        targetSdk = flutter.targetSdkVersion
+        // Google Play requires a recent target API for new apps; 36 is the
+        // highest installed/stable level.
+        targetSdk = 36
+        // Comes from pubspec.yaml "version: 1.0.0+1" -> versionName 1.0.0, versionCode 1.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        // AdMob APP ID (not an ad unit ID). This is Google's official TEST app id.
-        // Before publishing, replace it with your real AdMob App ID
-        // (AdMob console -> Apps -> App settings), e.g. "ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY".
-        // Keep it in sync with lib/config.dart.
-        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        manifestPlaceholders["admobAppId"] = admobAppId
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Before uploading to Google Play, create an upload keystore and a
-            // release signingConfig. Debug keys are used for now so the APK installs.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("key.properties not found: release build is DEBUG-signed and cannot be uploaded to Google Play.")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

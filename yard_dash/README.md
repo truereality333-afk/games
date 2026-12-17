@@ -28,13 +28,12 @@ fruit baskets, and grab as many mangoes as you can.
 
 ## Monetization — where to swap IDs
 
-All IDs are Google's official **TEST** IDs right now. Swap them in **two**
-places before release:
-
-1. **`lib/config.dart`** — banner ad unit, interstitial ad unit, the
-   interstitial frequency cap, and the in-app product id (`remove_ads`).
-2. **`android/app/build.gradle.kts`** — `manifestPlaceholders["admobAppId"]`
-   (your AdMob **App ID**, the one containing `~`).
+All IDs are Google's official **TEST** IDs right now. Swap them in **one**
+place before release: **`lib/config.dart`** — the AdMob **App ID**
+(`admobAppId`, the one containing `~`), the banner and interstitial ad unit
+IDs, the interstitial frequency cap, and the in-app product id (`remove_ads`).
+`android/app/build.gradle.kts` reads `admobAppId` out of `lib/config.dart` at
+build time and injects it into `AndroidManifest.xml`.
 
 Then in Google Play Console create a **one-time (non-consumable) in-app
 product** with id `remove_ads`.
@@ -55,12 +54,18 @@ product** with id `remove_ads`.
 ```bash
 flutter pub get
 flutter analyze
-flutter build apk --release        # debug-signed until you add a keystore
 flutter build appbundle --release  # .aab for Google Play
+flutter build apk --release        # signed APK for sideload testing
 ```
 
-For Google Play you must sign with your own **upload key** — see
-https://docs.flutter.dev/deployment/android#sign-the-app.
+Release signing reads `android/key.properties` (or the file named by env var
+`YARD_DASH_KEY_PROPERTIES`) with keys `storePassword`, `keyPassword`,
+`keyAlias`, `storeFile`. Keystores and `key.properties` are git-ignored and
+must never be committed. Without that file, release builds fall back to debug
+signing and cannot be uploaded to Google Play.
+
+Version comes from `pubspec.yaml` (`version: 1.0.0+1` → versionName 1.0.0,
+versionCode 1). targetSdk/compileSdk = 36.
 
 ## Privacy
 

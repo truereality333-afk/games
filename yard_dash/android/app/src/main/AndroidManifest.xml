@@ -31,8 +31,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- AdMob App ID. The value is set in android/app/build.gradle.kts
-             (manifestPlaceholders["admobAppId"]). -->
+        <!-- AdMob App ID. Set it in lib/config.dart (AppConfig.admobAppId);
+             android/app/build.gradle.kts injects it here. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}"/>
